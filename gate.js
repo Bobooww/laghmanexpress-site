@@ -419,7 +419,114 @@
     }).observe(document.body, { childList: true, subtree: true });
   }
 
+  /* Catering (2026-10): a nav link and one invitation band before the
+     locations. Both live outside React's tree, so a re-render can only drop
+     them, never break them; catering() puts back whatever is missing. */
+  var CAT = {
+    en: { nav: "Catering", eyebrow: "Laghman Express", h: "Catering for your gathering",
+      p: "Hand-pulled laghman and Uzbek plov, canapés, salads and party platters, made for sharing. See the menu and send a request: our manager will call you back.", btn: "Catering" },
+    ru: { nav: "Кейтеринг", eyebrow: "Laghman Express", h: "Кейтеринг для вашего праздника",
+      p: "Лагман ручной тяги и узбекский плов, канапе, салаты и закуски для большой компании. Посмотрите меню и оставьте заявку — менеджер перезвонит.", btn: "Кейтеринг" },
+    zh: { nav: "宴席外送", eyebrow: "Laghman Express", h: "为您的聚会提供宴席外送",
+      p: "手工拉面、乌兹别克抓饭、精致小食、沙拉和派对拼盘，适合分享。查看菜单并提交预订，经理会给您回电。", btn: "宴席外送" }
+  };
+  function catering() {
+    var t = CAT[lang()] || CAT.en, href = BASE + "catering";
+    if (!document.getElementById("lx-cat-css")) {
+      var css = document.createElement("style");
+      css.id = "lx-cat-css";
+      /* the band is a slice of the catering page's table: dark wood, the ikat
+         runner, two of the restaurant's own plates set down on it */
+      css.textContent =
+        ".lx-catband{position:relative;overflow:hidden;isolation:isolate;color:#f6f1e4;background:#0d1510}" +
+        ".lx-catband::before{content:'';position:absolute;left:0;right:0;top:16%;bottom:16%;z-index:-2;" +
+        "background:#173322 url(" + BASE + "assets/catering/ikat.webp) center/460px 690px;box-shadow:0 20px 40px -16px rgba(0,0,0,.7)}" +
+        ".lx-catband::after{content:'';position:absolute;inset:0;z-index:-1;" +
+        "background:linear-gradient(90deg,#0d1510 0,#0d1510 34%,rgba(13,21,16,.72) 50%,rgba(13,21,16,.18) 72%,rgba(13,21,16,.35) 100%)}" +
+        ".lx-catband__in{position:relative;width:min(1180px,92vw);margin:0 auto;padding:clamp(3.6rem,7vw,5.6rem) 0;min-height:420px;display:flex;align-items:center}" +
+        ".lx-catband__txt{position:relative;z-index:2;max-width:31rem}" +
+        ".lx-catband__eb{font:700 .7rem/1 'Instrument Sans',system-ui,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:#e0b25c}" +
+        ".lx-catband h2{font-family:Fraunces,'Playfair Display','Noto Serif SC',Georgia,serif;font-weight:600;letter-spacing:-.03em;" +
+        "font-size:clamp(2rem,4.2vw,3.1rem);line-height:1.06;margin:.8rem 0 .8rem;color:#f6f1e4;text-wrap:balance}" +
+        ".lx-catband p{margin:0 0 1.6rem;max-width:38ch;font-size:1.04rem;color:rgba(246,241,228,.78)}" +
+        ".lx-catband__btn{display:inline-flex;align-items:center;gap:.7rem;padding:.55rem .55rem .55rem 1.35rem;border-radius:100px;background:#e0b25c;color:#22160a;" +
+        "font:600 .98rem/1 'Instrument Sans',system-ui,sans-serif;text-decoration:none;min-height:50px;transition:transform .5s cubic-bezier(.32,.72,0,1),background .3s}" +
+        ".lx-catband__btn i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(34,22,10,.12);font-style:normal;transition:transform .5s cubic-bezier(.32,.72,0,1)}" +
+        ".lx-catband__btn:hover{background:#f0d49a}.lx-catband__btn:hover i{transform:translateX(3px)}" +
+        ".lx-catband__btn:focus-visible{outline:2px solid #e0b25c;outline-offset:3px}" +
+        ".lx-catband__plate{position:absolute;z-index:1;height:auto;opacity:0;transform:translateY(-26px) scale(1.1);" +
+        "filter:drop-shadow(0 22px 26px rgba(3,8,5,.5)) drop-shadow(0 4px 6px rgba(3,8,5,.4));" +
+        "transition:transform 1.1s cubic-bezier(.16,1,.3,1),opacity .6s}" +
+        ".lx-catband__plate.a{width:clamp(260px,27vw,400px);right:16%;top:6%;rotate:-9deg}" +
+        ".lx-catband__plate.b{width:clamp(240px,24vw,360px);right:-3%;bottom:2%;rotate:12deg;transition-delay:.16s}" +
+        ".lx-catband.in .lx-catband__plate{opacity:1;transform:none}" +
+        ".lx-cat-nav{white-space:nowrap}" +
+        "@media(max-width:760px){.lx-catband__in{display:block;min-height:0;padding:3.2rem 0 15rem}" +
+        ".lx-catband::after{background:linear-gradient(180deg,#0d1510 0,#0d1510 40%,rgba(13,21,16,.3) 70%,rgba(13,21,16,.2))}" +
+        ".lx-catband::before{top:50%;bottom:4%}" +
+        ".lx-catband__plate.a{width:58vw;right:auto;left:-6vw;top:auto;bottom:1.5rem}" +
+        ".lx-catband__plate.b{width:54vw;right:-10vw;bottom:-1rem}}" +
+        "@media(prefers-reduced-motion:reduce){.lx-catband__plate{opacity:1;transform:none;transition:none}}";
+      document.head.appendChild(css);
+    }
+    [".hdr__nav", ".mnav"].forEach(function (sel) {
+      var host = document.querySelector(sel);
+      if (!host) return;
+      var a = host.querySelector(".lx-cat-nav");
+      if (!a) {
+        a = document.createElement("a");
+        a.className = "lx-cat-nav";
+        a.href = href;
+        var menu = host.querySelector('a[href$="/menu"]');
+        host.insertBefore(a, menu ? menu.nextSibling : null);
+      }
+      if (a.textContent !== t.nav) a.textContent = t.nav;
+    });
+    var where = document.getElementById("where");
+    if (!where || !where.parentNode) return;
+    var band = document.querySelector(".lx-catband");
+    if (!band) {
+      band = document.createElement("section");
+      band.className = "lx-catband";
+      band.setAttribute("aria-labelledby", "lx-cat-h");
+      band.innerHTML = '<div class="lx-catband__in"><div class="lx-catband__txt"><span class="lx-catband__eb"></span><h2 id="lx-cat-h"></h2><p></p>' +
+        '<a class="lx-catband__btn" href="' + href + '"><span></span><i aria-hidden="true">→</i></a></div>' +
+        '<img class="lx-catband__plate a" src="' + BASE + 'assets/catering/plate-laghman-600.webp" alt="" width="600" height="580" loading="lazy" decoding="async">' +
+        '<img class="lx-catband__plate b" src="' + BASE + 'assets/catering/plate-noodles-600.webp" alt="" width="600" height="584" loading="lazy" decoding="async"></div>';
+      where.parentNode.insertBefore(band, where);
+      if (REDUCED || !("IntersectionObserver" in window)) band.classList.add("in");
+      else {
+        var io = new IntersectionObserver(function (es) {
+          if (es[0].isIntersecting) { band.classList.add("in"); io.disconnect(); }
+        }, { rootMargin: "0px 0px -15% 0px" });
+        io.observe(band);
+      }
+    } else if (band.nextElementSibling !== where) {
+      where.parentNode.insertBefore(band, where);
+    }
+    /* write only on change: every write is a mutation the watcher below hears */
+    function put(sel, v) { var el = band.querySelector(sel); if (el && el.textContent !== v) el.textContent = v; }
+    put(".lx-catband__eb", t.eyebrow);
+    put("h2", t.h);
+    put("p", t.p);
+    put(".lx-catband__btn span", t.btn);
+  }
+  function cateringWatch() {
+    catering();
+    /* a language switch re-renders the header; relabel or restore after it */
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".lang")) setTimeout(catering, 60);
+    });
+    if (!("MutationObserver" in window)) return;
+    var pend = null;
+    new MutationObserver(function () {
+      clearTimeout(pend);
+      pend = setTimeout(catering, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   function boot() {
+    cateringWatch();
     /* the craft section is retired (client 2026-08-22): stop its videos, drop the node */
     /* the NYT section takes the dark cloth; its stylesheet resists a head
        override, so paint it inline where nothing outranks it */
